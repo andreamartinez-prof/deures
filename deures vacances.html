@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missió Vacances 5è - App de Reptes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Short+Stack&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --secondary: #7c3aed;
+        }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        .handwritten {
+            font-family: 'Short+Stack', cursive;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+        }
+        .task-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .task-card:hover {
+            transform: translateY(-4px);
+        }
+        .emoji-banner {
+            font-size: 4rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 0;
+            background: rgba(0,0,0,0.02);
+        }
+        input[type="checkbox"] {
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border: 3px solid #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            flex-shrink: 0;
+        }
+        input[type="checkbox"]:checked {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            left: 5px;
+            top: -2px;
+        }
+        .progress-sticky {
+            position: sticky;
+            top: 1rem;
+            z-index: 100;
+        }
+        @keyframes pulse-gold {
+            0% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(234, 179, 8, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+        }
+        .winner-animation {
+            animation: pulse-gold 2s infinite;
+        }
+    </style>
+</head>
+<body class="pb-12 px-4 md:px-6">
+
+    <div class="max-w-4xl mx-auto pt-8">
+        <!-- Capçalera -->
+        <div class="text-center mb-10">
+            <div class="inline-block bg-white p-2 px-6 rounded-full shadow-sm mb-4 border border-sky-100">
+                <span class="text-sky-600 font-bold text-sm tracking-widest uppercase">Escola 5è de Primària</span>
+            </div>
+            <h1 class="text-4xl md:text-6xl font-black text-slate-800 mb-4 tracking-tight">
+                MISSIÓ <span class="text-sky-500">VACANCES</span>
+            </h1>
+            <p class="text-lg text-slate-600 font-medium handwritten">Investigador/a, el teu repte t'espera!</p>
+        </div>
+
+        <!-- Secció de Barra de Progrés -->
+        <div class="progress-sticky mb-10">
+            <div class="glass-card p-5 shadow-xl border-2 border-white">
+                <div class="flex justify-between items-end mb-3">
+                    <div>
+                        <p class="text-slate-500 text-xs font-bold uppercase tracking-wider">Estat de la missió</p>
+                        <h2 id="status-label" class="text-xl font-black text-slate-800 tracking-tight text-sky-600 uppercase">Preparant motors...</h2>
+                    </div>
+                    <div class="text-right">
+                        <span id="progress-percent" class="text-3xl font-black text-sky-500">0%</span>
+                    </div>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-4 p-1 shadow-inner">
+                    <div id="progress-bar" class="bg-gradient-to-r from-sky-400 to-indigo-500 h-2 rounded-full transition-all duration-1000 ease-out" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between mt-3">
+                    <button onclick="resetApp()" class="text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors flex items-center gap-1 uppercase">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        Reiniciar Progrés
+                    </button>
+                    <span id="tasks-count" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">0 de 9 reptes completats</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graella de Missió -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+            
+            <!-- CATALÀ -->
+            <div class="task-card glass-card group">
+                <div class="bg-red-500 p-4 flex items-center justify-between">
+                    <h3 class="text-white font-black text-lg tracking-wide uppercase">Català</h3>
+                    <span class="text-2xl bg-white/20 p-2 rounded-lg">🐉</span>
+                </div>
+                <div class="emoji-banner">🏰</div>
+                <div class="p-6 pt-0">
+                    <h4 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wide border-b border-slate-100 pb-2">Conte de Sant Jordi</h4>
+                    <ul class="space-y-4">
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="c1" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="c1" class="text-sm text-slate-600 leading-tight">Passar a net la història en <strong>fulls en blanc</strong>.</label>
+                        </li>
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="c2" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="c2" class="text-sm text-slate-600 leading-tight">Presentació: <strong>marges i bona lletra</strong>.</label>
+                        </li>
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="c3" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="c3" class="text-sm text-slate-600 leading-tight"><strong>Decora el teu conte</strong> amb creativitat.</label>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- CASTELLÀ -->
+            <div class="task-card glass-card">
+                <div class="bg-amber-400 p-4 flex items-center justify-between">
+                    <h3 class="text-white font-black text-lg tracking-wide uppercase">Castellano</h3>
+                    <span class="text-2xl bg-white/20 p-2 rounded-lg">📖</span>
+                </div>
+                <div class="emoji-banner">✍️</div>
+                <div class="p-6 pt-0">
+                    <h4 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wide border-b border-slate-100 pb-2">Libro de texto</h4>
+                    <ul class="space-y-4">
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="s1" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="s1" class="text-sm text-slate-600 leading-tight">Terminar el <strong>Tema 8</strong> por completo.</label>
+                        </li>
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="s2" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="s2" class="text-sm text-slate-600 leading-tight">Revisar que no queden páginas pendientes.</label>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- MATES -->
+            <div class="task-card glass-card">
+                <div class="bg-emerald-500 p-4 flex items-center justify-between">
+                    <h3 class="text-white font-black text-lg tracking-wide uppercase">Mates</h3>
+                    <span class="text-2xl bg-white/20 p-2 rounded-lg">📐</span>
+                </div>
+                <div class="emoji-banner">➕</div>
+                <div class="p-6 pt-0">
+                    <h4 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wide border-b border-slate-100 pb-2">Llibre Competencial</h4>
+                    <ul class="space-y-4">
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="m1" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="m1" class="text-sm text-slate-600 leading-tight">Acabar els <strong>temes pendents</strong>.</label>
+                        </li>
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="m2" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="m2" class="text-sm text-slate-600 leading-tight">Repassar operacions i problemes.</label>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- CIÈNCIES -->
+            <div class="task-card glass-card">
+                <div class="bg-indigo-600 p-4 flex items-center justify-between">
+                    <h3 class="text-white font-black text-lg tracking-wide uppercase">Ciències</h3>
+                    <span class="text-2xl bg-white/20 p-2 rounded-lg">🧪</span>
+                </div>
+                <div class="emoji-banner">🧠</div>
+                <div class="p-6 pt-0">
+                    <h4 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wide border-b border-slate-100 pb-2">Centre d'interès</h4>
+                    <ul class="space-y-4">
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="i1" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="i1" class="text-sm text-slate-600 leading-tight">Acabar el <strong>dossier de l'aparell</strong> del cos humà.</label>
+                        </li>
+                        <li class="flex gap-4">
+                            <input type="checkbox" id="i2" class="task-checkbox" onchange="handleTaskChange()">
+                            <label for="i2" class="text-sm text-slate-600 leading-tight">Verificar que tota la recerca estigui completa.</label>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Peu de Pàgina Motivador -->
+        <div class="text-center bg-white/50 p-8 rounded-[40px] border border-white shadow-sm">
+            <h3 class="text-2xl font-black text-slate-800 mb-6 uppercase tracking-tighter">RECORDA, INVESTIGADOR/A...</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+                <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-start gap-3">
+                    <span class="text-2xl">⏳</span>
+                    <p class="text-xs text-slate-600 font-medium"><strong>Organitza't:</strong> Una mica cada dia és millor que tot l'últim dia.</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-start gap-3">
+                    <span class="text-2xl">✨</span>
+                    <p class="text-xs text-slate-600 font-medium"><strong>Qualitat:</strong> Posa amor en la teva lletra. Ets un artista!</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-start gap-3">
+                    <span class="text-2xl">😎</span>
+                    <p class="text-xs text-slate-600 font-medium"><strong>Descansa:</strong> Gaudir de les vacances també forma part de la missió.</p>
+                </div>
+            </div>
+            <p class="mt-8 handwritten text-2xl text-indigo-600 font-bold italic">Bon treball i ens veiem a la tornada! 🌈✨</p>
+        </div>
+    </div>
+
+    <script>
+        const DB_NAME = 'MissioVacances5e_Progres';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedData = localStorage.getItem(DB_NAME);
+            if (savedData) {
+                const checkedIds = JSON.parse(savedData);
+                checkedIds.forEach(id => {
+                    const cb = document.getElementById(id);
+                    if (cb) cb.checked = true;
+                });
+            }
+            updateProgress(false);
+        });
+
+        function handleTaskChange() {
+            const checkboxes = document.querySelectorAll('.task-checkbox');
+            const checkedIds = Array.from(checkboxes)
+                                   .filter(cb => cb.checked)
+                                   .map(cb => cb.id);
+            
+            localStorage.setItem(DB_NAME, JSON.stringify(checkedIds));
+            updateProgress(true);
+        }
+
+        function updateProgress(allowConfetti) {
+            const total = document.querySelectorAll('.task-checkbox').length;
+            const completed = document.querySelectorAll('.task-checkbox:checked').length;
+            const percentage = Math.round((completed / total) * 100);
+
+            const progressBar = document.getElementById('progress-bar');
+            const percentLabel = document.getElementById('progress-percent');
+            const statusLabel = document.getElementById('status-label');
+            const tasksCountLabel = document.getElementById('tasks-count');
+
+            progressBar.style.width = percentage + '%';
+            percentLabel.innerText = percentage + '%';
+            tasksCountLabel.innerText = `${completed} de ${total} reptes completats`;
+
+            if (percentage === 100) {
+                statusLabel.innerText = "🏆 MISSIÓ COMPLETADA!";
+                statusLabel.classList.remove('text-sky-600');
+                statusLabel.classList.add('text-yellow-500');
+                progressBar.classList.add('bg-gradient-to-r', 'from-yellow-400', 'to-orange-500');
+                document.querySelector('.progress-sticky .glass-card').classList.add('winner-animation');
+                
+                if (allowConfetti) {
+                    launchCelebration();
+                }
+            } else {
+                statusLabel.innerText = percentage === 0 ? "PREPARANT MOTORS..." : "MISSIÓ EN CURS...";
+                statusLabel.classList.add('text-sky-600');
+                statusLabel.classList.remove('text-yellow-500');
+                progressBar.classList.remove('from-yellow-400', 'to-orange-500');
+                document.querySelector('.progress-sticky .glass-card').classList.remove('winner-animation');
+            }
+        }
+
+        function launchCelebration() {
+            const duration = 3 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 3,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#0ea5e9', '#7c3aed', '#fbbf24']
+                });
+                confetti({
+                    particleCount: 3,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#0ea5e9', '#7c3aed', '#fbbf24']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function resetApp() {
+            if (confirm("Segur/a que vols esborrar el teu progrés? Aquesta acció no es pot desfer.")) {
+                localStorage.removeItem(DB_NAME);
+                document.querySelectorAll('.task-checkbox').forEach(cb => cb.checked = false);
+                updateProgress(false);
+            }
+        }
+    </script>
+</body>
+</html>
